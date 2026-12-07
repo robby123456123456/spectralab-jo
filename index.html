@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#192526">
+<title>SpectraLab · J–O 光谱分析工作台</title>
+<meta name="description" content="导入稀土离子吸收光谱，积分计算振子强度并拟合 Judd–Ofelt 强度参量。">
+<link rel="icon" href="./mark.svg">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header class="top"><div class="top-inner">
+<a class="brand" href="#work" aria-label="SpectraLab 工作台"><img src="./mark.svg" alt=""><span>Spectra<span class="brand-light">Lab</span></span></a><span class="nav-rule"></span><nav aria-label="主导航"><button class="nav-item on" data-page="work"><i data-icon="layout"></i>分析工作台</button><button class="nav-item" data-page="ref"><i data-icon="layers"></i>跃迁数据库</button><button class="nav-item" data-page="theory"><i data-icon="book"></i>计算原理</button></nav><div class="nav-end">
+<span class="online"><b></b>本地计算</span><span class="nav-rule"></span><button class="help-icon" id="help" aria-label="使用指南" title="使用指南"><i data-icon="help"></i></button>
+</div>
+</div></header>
+<main><section id="workPage" class="page">
+<div class="page-title">
+<div>
+<div class="eyebrow">
+<span></span> JUDD–OFELT ANALYSIS</div>
+<h1>J–O 光谱分析工作台</h1>
+<p>导入吸收光谱，拟合稀土离子的 Judd–Ofelt 强度参量。</p>
+</div>
+<div class="actions">
+<button class="btn secondary" id="exampleBtn"><i data-icon="flask"></i>载入示例</button><button class="btn secondary" data-multi-fit>多能级吸收拟合</button><button class="btn dark" id="importBtn"><i data-icon="upload"></i>导入光谱</button>
+</div>
+</div>
+<div class="analysis-grid">
+<section class="panel spectrum" id="spectrum"><div class="panel-head">
+<div class="heading">
+<span class="icon-tile orange"><i data-icon="wave"></i></span><h2>吸收光谱</h2>
+<span class="tag demo-tag" id="demoTag">合成示例</span>
+</div>
+<div class="plot-tools">
+<button class="toggle" id="labelToggle" aria-pressed="true" title="显示或隐藏主要峰位"><i data-icon="tag"></i><span>峰位标注</span></button><button class="iconbtn" id="expand" title="展开光谱" aria-label="展开光谱"><i data-icon="expand"></i></button>
+</div>
+</div>
+<div id="spectrumEmpty" class="empty-spectrum" hidden><p>请导入该离子的实测吸收光谱。</p><button class="btn secondary small" id="importEmpty">选择光谱文件</button></div>
+<div class="chart-tools">
+<div class="legend">
+<span class="trace-key"></span>吸收光谱</div>
+<div class="seg" aria-label="横坐标">
+<button class="sel" data-axis="nm">波长</button><button data-axis="wn">波数</button>
+</div>
+</div>
+<div class="chart-frame" id="chartFrame">
+<svg id="chart" role="img" aria-label="吸收光谱曲线，横轴波长，纵轴吸光度"></svg><div id="tooltip" hidden></div>
+</div>
+<div class="overview" title="拖动两端手柄以缩放光谱">
+<svg id="overview" aria-hidden="true"></svg><div class="shade left" id="shadeL"></div>
+<div class="shade right" id="shadeR"></div>
+<div id="rangeHighlight"></div>
+<input id="minRange" aria-label="显示区域左边界" type="range" min="0" max="1000" value="0"><input id="maxRange" aria-label="显示区域右边界" type="range" min="0" max="1000" value="1000">
+</div>
+<div class="chart-foot">
+<span><i data-icon="file"></i><span id="fileName"></span></span><span class="foot-right"><span id="pointCount"></span><span class="foot-dot">·</span><span id="spanText"></span></span>
+</div></section>
+<section class="panel settings"><div class="panel-head">
+<div class="heading">
+<span class="icon-tile neutral"><i data-icon="sliders"></i></span><h2>样品参数</h2>
+</div>
+<button id="fitOptions" class="iconbtn" aria-label="拟合设置" title="拟合设置"><i data-icon="settings"></i></button>
+</div>
+<div class="form-body">
+<label class="field">稀土离子<select id="ion"></select></label><div class="form-pair">
+<label class="field">折射率 <em>n</em><span class="input-wrap"><input id="n" type="number" min="0" step="any" value="1.50"></span></label><label class="field">光程 <em>l</em><span class="input-wrap"><input id="l" type="number" min="0" step="any" value="1.00"><small>cm</small></span></label>
+</div>
+<label class="field">离子浓度 <em>c</em><span class="input-wrap"><input id="c" type="number" min="0" step="any" value="0.200"><small>mol/L</small></span></label><div class="fit-method">
+<span><i data-icon="fit"></i>拟合方法</span><strong>线性最小二乘</strong>
+</div>
+<button class="btn primary full" id="calc"><i data-icon="play"></i>计算 J–O 参量</button>
+</div></section>
+</div>
+<div id="notice" role="status" hidden></div>
+<section class="results"><div class="section-title">
+<div class="heading">
+<h2>拟合结果</h2>
+<span id="status" class="status"></span>
+</div>
+<button class="btn secondary small" id="export"><i data-icon="download"></i>导出结果</button>
+</div>
+<div class="metrics" id="metrics"></div></section>
+<section class="panel details"><div class="panel-head">
+<div class="heading">
+<span class="icon-tile neutral"><i data-icon="list"></i></span><h2>跃迁明细</h2>
+<span class="count" id="bandCount"></span>
+</div>
+<div class="band-actions"><button class="btn secondary small" id="openCatalog"><i data-icon="layers"></i>从跃迁库选择</button><button class="btn secondary small" id="editBands"><i data-icon="edit"></i>编辑跃迁</button></div>
+</div>
+<div class="table-scroll"><table>
+<thead><tr>
+<th>参与拟合</th>
+<th>跃迁能级</th>
+<th>积分区间 <small>(nm)</small>
+</th>
+<th>重心波长 <small>(nm)</small>
+</th>
+<th>f<sub>exp</sub> <small>(×10⁻⁶)</small>
+</th>
+<th>f<sub>cal</sub> <small>(×10⁻⁶)</small>
+</th>
+<th>残差 <small>(×10⁻⁶)</small>
+</th>
+</tr></thead>
+<tbody id="bandRows"></tbody>
+</table></div>
+<div class="detail-foot" id="detailsFoot"></div></section>
+<section class="panel details"><div class="panel-head">
+<div class="heading">
+<span class="icon-tile neutral"><i data-icon="wave"></i></span><h2>辐射跃迁参量</h2>
+</div>
+<div class="band-actions"><button class="btn secondary small" data-radiative>从辐射跃迁库选择</button><button class="btn secondary small" id="editEmission"><i data-icon="edit"></i>设置发射通道</button></div>
+</div>
+<div id="emissionOutput"></div></section>
+</section>
+<section class="page" id="refPage" hidden><div class="page-title"><div>
+<div class="eyebrow">
+<span></span> TRANSITION DATABASE</div>
+<h1>跃迁数据库</h1>
+<p id="catalogCoverage">查看各离子的基态吸收跃迁与约化矩阵元平方。</p>
+</div><div class="actions"><button class="btn secondary" data-radiative>辐射跃迁库</button><button class="btn dark" data-multi-fit>多能级吸收拟合</button></div></div>
+<section class="panel"><div class="panel-head">
+<div class="heading">
+<span class="icon-tile orange"><i data-icon="layers"></i></span><h2>参考跃迁</h2>
+</div>
+<select id="refIon" aria-label="参考稀土离子"></select>
+</div>
+<div class="catalog-filters"><label class="field">矩阵元来源<select id="refSource"></select></label><label class="field">搜索终态或参考波长<input type="search" id="refSearch" placeholder="如 4I11/2 或 975"></label><label class="catalog-check"><input type="checkbox" id="refRange">当前光谱范围内</label></div>
+<div id="refTable"></div></section></section>
+<section class="page" id="theoryPage" hidden><div class="page-title"><div>
+<div class="eyebrow">
+<span></span> CALCULATION METHOD</div>
+<h1>计算原理</h1>
+<p>从吸光度积分到强度参量的计算过程与单位约定。</p>
+</div></div>
+<div class="theory-grid">
+<article class="panel prose"><h2>多能级吸收与模型范围</h2><p>同一样品、同一离子位点的多条绝对吸收振子强度可共同拟合 Ω。激发态吸收需先校正初态布居。每行使用该跃迁的初态 J、重心波长和磁偶极贡献。三个线性独立约束可确定三项 Ω；更多独立数据可检验残差。</p><p>文献吸收表覆盖 Pr³⁺ 至 Tm³⁺ 共 11 种离子。完整组态库覆盖 Ce³⁺ 至 Yb³⁺ 的 4f 多重态。Ce³⁺、Yb³⁺ 各只有一对多重态，单独测量时无法区分三项 Ω。La³⁺ 和 Lu³⁺ 没有组态内 4f–4f 激发。</p><p>默认模型上限为 50,000 cm⁻¹；可按离子载入完整组态。高能区的组态混合和实际基质可能改变跃迁归属和强度。计算谱项和重心应结合实测光谱核对。</p><a href="https://doi.org/10.6084/m9.figshare.26401138.v1" target="_blank" rel="noopener">LOMS 吸收表</a> · <a href="https://doi.org/10.1063/5.0335592" target="_blank" rel="noopener">AMELI 角矩阵</a></article>
+<article class="panel prose"><h2>吸收带积分</h2>
+<p>把波长 λ（nm）转换成波数 ν̃（cm⁻¹），对每条选定吸收带在波数域做梯形积分。吸光度采用十进对数定义，ε 的单位为 L·mol⁻¹·cm⁻¹。</p>
+<div class="formula">ν̃ = 10⁷ / λ   ε = A / (cl)<br>f<sub>exp</sub> = 4.318 × 10⁻⁹ ∫ ε dν̃</div>
+<p>默认用积分区间两端的连线扣除基线。已经校正的光谱可在拟合设置中关闭此项。区间边界在相邻采样点间插值，积分保留校正后的负值。</p></article><article class="panel prose"><h2>电偶极拟合</h2>
+<p>采用吸收带的加权平均波数，对应的真空波长 λ̄ 用于计算振子强度。n 为样品折射率，J 为初态总角动量。</p>
+<div class="formula">S = Σ<sub>t=2,4,6</sub> Ω<sub>t</sub> |U<sup>(t)</sup>|²<br>f<sub>ED</sub> = [8π²mc / (3hλ̄(2J+1))] · [(n²+2)² / (9n)] · S</div>
+<p>式中的 c 为真空光速。计算使用 SI 单位，界面以 10⁻²⁰ cm² 报告 Ω 和 S。f<sub>cal</sub> = f<sub>ED</sub> + f<sub>MD</sub>。库中可能含磁偶极贡献的跃迁需要核对或填写介质中的 f<sub>MD</sub>。未分辨吸收带可在跃迁库中选择对应分量，合并为一个积分区间。</p></article><article class="panel prose"><h2>拟合与评价</h2>
+<p>对 f<sub>exp</sub> − f<sub>MD</sub> 进行无权重、无约束的线性最小二乘拟合。至少需要三条线性独立的跃迁。超过三条时，剩余自由度可用于检验拟合。</p>
+<div class="formula">RMS = √[Σ(f<sub>exp</sub> − f<sub>cal</sub>)² / N]<br>χ = Ω₄ / Ω₆</div>
+<p>负 Ω 值会显示提示，请复核跃迁归属、基线和样品参数。辐射寿命和分支比使用额外的发射通道数据，计算假定折射率在所用谱段内为常数。</p></article><article class="panel prose"><h2>辐射跃迁</h2>
+<p>取同一上能级到各低能级的矩阵元和发射波长，计算各通道的电偶极跃迁速率与磁偶极速率。S 以 m²、λ 以 m 代入，A 以 s⁻¹ 表示。</p>
+<div class="formula">A<sub>ED</sub> = [64π⁴e² / (4πε₀ · 3h(2Jᵤ+1)λ³)] · [n(n²+2)² / 9] · S<br>Aᵢ = A<sub>ED</sub> + n³ A<sub>MD,vac</sub><br>βᵢ = Aᵢ / ΣAᵢ   τ<sub>rad</sub> = 1 / ΣAᵢ</div>
+<p>只有通道完整时才报告 β 和 τ。τ 是理论辐射寿命，实验荧光寿命还受非辐射过程影响。</p>
+<a href="https://doi.org/10.1016/S1631-0748(02)01460-1" target="_blank" rel="noopener">辐射跃迁公式</a></article><article class="panel prose"><h2>参考文献</h2>
+<p>振子强度与积分公式取自 <i>Judd–Ofelt Analysis and Emission Properties of Dy³⁺ Ions in Borogermanate Glasses</i>，理论部分式 (1)–(2)。</p>
+<a target="_blank" rel="noopener" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9785102/">阅读理论与公式</a><p>各预设离子的矩阵元及对应文献可在跃迁数据库中查看。积分区间为参考初值，应用前应依据实测样品调整。</p>
+<button class="text-button" data-page="ref">查看跃迁数据库</button></article>
+</div></section>
+<footer><div>
+<img src="./mark.svg" alt="">SpectraLab</div>
+<span>Judd–Ofelt 光谱分析工作台</span></footer></main>
+<dialog id="modal"><div class="modal-head">
+<h2 id="modalTitle"></h2>
+<button class="iconbtn close" aria-label="关闭"><i data-icon="x"></i></button>
+</div>
+<div id="modalContent"></div></dialog><div id="toast" role="status" hidden></div>
+<script type="module" src="./app.mjs"></script>
+</body>
+</html>
